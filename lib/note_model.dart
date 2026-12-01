@@ -1,25 +1,65 @@
+/// A single note. Free of Firebase types so it can be unit tested.
 class Note {
   final String noteid;
   final String title;
   final String notes;
   final String date;
+  final bool pinned;
+
+  /// Index into [noteColors] (see note_colors.dart).
+  final int colorIndex;
+
+  /// Last modification time, milliseconds since the epoch.
+  final int updatedAt;
 
   const Note({
     required this.noteid,
     required this.title,
     required this.notes,
     required this.date,
+    this.pinned = false,
+    this.colorIndex = 0,
+    this.updatedAt = 0,
   });
 
-  Map<String, dynamic> toJson() =>
-      {'id': noteid, 'title': title, 'details': notes, 'date': date};
+  Note copyWith({
+    String? noteid,
+    String? title,
+    String? notes,
+    String? date,
+    bool? pinned,
+    int? colorIndex,
+    int? updatedAt,
+  }) =>
+      Note(
+        noteid: noteid ?? this.noteid,
+        title: title ?? this.title,
+        notes: notes ?? this.notes,
+        date: date ?? this.date,
+        pinned: pinned ?? this.pinned,
+        colorIndex: colorIndex ?? this.colorIndex,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': noteid,
+        'title': title,
+        'details': notes,
+        'date': date,
+        'pinned': pinned,
+        'color': colorIndex,
+        'updatedAt': updatedAt,
+      };
 
   /// Builds a note from a Firestore document. [id] (the document id) is used
-  /// when the stored data has no `id` field. Missing fields become empty.
+  /// when the stored data has no `id` field. Missing fields get defaults.
   static Note fromJson(Map<String, dynamic> json, {String id = ''}) => Note(
         noteid: (json['id'] as String?) ?? id,
         title: (json['title'] as String?) ?? '',
         notes: (json['details'] as String?) ?? '',
         date: (json['date'] as String?) ?? '',
+        pinned: (json['pinned'] as bool?) ?? false,
+        colorIndex: ((json['color'] as num?) ?? 0).toInt(),
+        updatedAt: ((json['updatedAt'] as num?) ?? 0).toInt(),
       );
 }
