@@ -36,4 +36,34 @@ void main() {
     expect(copy.pinned, true);
     expect(copy.title, 't');
   });
+
+  test('tags, archived and deletedAt round-trip; trashed getter', () {
+    const note = Note(
+        noteid: '1',
+        title: 't',
+        notes: '',
+        date: '',
+        tags: ['a', 'b'],
+        archived: true,
+        deletedAt: 5);
+    final copy = Note.fromJson(note.toJson());
+    expect(copy.tags, ['a', 'b']);
+    expect(copy.archived, true);
+    expect(copy.trashed, true);
+    expect(copy.copyWith(deletedAt: 0).trashed, false);
+  });
+
+  test('legacy documents (no new fields) load with defaults', () {
+    final legacy = Note.fromJson(
+        {'id': 'x', 'title': 'old', 'details': 'body', 'date': '1-1-2023'},
+        id: 'doc');
+    expect(legacy.tags, isEmpty);
+    expect(legacy.archived, false);
+    expect(legacy.trashed, false);
+  });
+
+  test('fromJson ignores non-string tags', () {
+    final note = Note.fromJson({'tags': ['a', 3, null]});
+    expect(note.tags, ['a']);
+  });
 }

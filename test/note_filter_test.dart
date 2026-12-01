@@ -33,4 +33,59 @@ void main() {
     filterAndSortNotes(notes, '');
     expect(notes.first.noteid, 'a');
   });
+
+  group('views, tags and trash', () {
+    final all = [
+      const Note(
+          noteid: '1', title: 'A', notes: '', date: '', tags: ['work']),
+      const Note(
+          noteid: '2', title: 'B', notes: '', date: '', archived: true),
+      const Note(
+          noteid: '3',
+          title: 'C',
+          notes: '',
+          date: '',
+          tags: ['work', 'home'],
+          deletedAt: 100),
+    ];
+
+    test('views partition the notes', () {
+      expect(filterAndSortNotes(all, '').map((e) => e.noteid), ['1']);
+      expect(
+          filterAndSortNotes(all, '', view: NoteView.archive)
+              .map((e) => e.noteid),
+          ['2']);
+      expect(
+          filterAndSortNotes(all, '', view: NoteView.trash)
+              .map((e) => e.noteid),
+          ['3']);
+    });
+
+    test('tag filter and tag search', () {
+      expect(filterAndSortNotes(all, '', tag: 'work').length, 1);
+      expect(filterAndSortNotes(all, '', tag: 'home'), isEmpty);
+      expect(filterAndSortNotes(all, 'wor').length, 1);
+    });
+
+    test('tagsInView is sorted and unique per view', () {
+      expect(tagsInView(all, NoteView.notes), ['work']);
+      expect(tagsInView(all, NoteView.trash), ['home', 'work']);
+      expect(tagsInView(all, NoteView.archive), isEmpty);
+    });
+
+    test('expiredTrash respects retention window', () {
+      const day = Duration.millisecondsPerDay;
+      final old = const Note(
+          noteid: 'o', title: '', notes: '', date: '', deletedAt: 1000);
+      final fresh = Note(
+          noteid: 'f',
+          title: '',
+          notes: '',
+          date: '',
+          deletedAt: 40 * day - day);
+      final now = 40 * day;
+      expect(expiredTrash([old, fresh, all[0]], now).map((e) => e.noteid),
+          ['o']);
+    });
+  });
 }

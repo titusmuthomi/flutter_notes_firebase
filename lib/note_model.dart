@@ -12,6 +12,16 @@ class Note {
   /// Last modification time, milliseconds since the epoch.
   final int updatedAt;
 
+  /// Lower-case labels, see [parseTags].
+  final List<String> tags;
+
+  /// Archived notes are hidden from the main list.
+  final bool archived;
+
+  /// Milliseconds since the epoch when the note was moved to the trash, or 0
+  /// when it is not in the trash.
+  final int deletedAt;
+
   const Note({
     required this.noteid,
     required this.title,
@@ -20,7 +30,12 @@ class Note {
     this.pinned = false,
     this.colorIndex = 0,
     this.updatedAt = 0,
+    this.tags = const [],
+    this.archived = false,
+    this.deletedAt = 0,
   });
+
+  bool get trashed => deletedAt > 0;
 
   Note copyWith({
     String? noteid,
@@ -30,6 +45,9 @@ class Note {
     bool? pinned,
     int? colorIndex,
     int? updatedAt,
+    List<String>? tags,
+    bool? archived,
+    int? deletedAt,
   }) =>
       Note(
         noteid: noteid ?? this.noteid,
@@ -39,6 +57,9 @@ class Note {
         pinned: pinned ?? this.pinned,
         colorIndex: colorIndex ?? this.colorIndex,
         updatedAt: updatedAt ?? this.updatedAt,
+        tags: tags ?? this.tags,
+        archived: archived ?? this.archived,
+        deletedAt: deletedAt ?? this.deletedAt,
       );
 
   Map<String, dynamic> toJson() => {
@@ -49,6 +70,9 @@ class Note {
         'pinned': pinned,
         'color': colorIndex,
         'updatedAt': updatedAt,
+        'tags': tags,
+        'archived': archived,
+        'deletedAt': deletedAt,
       };
 
   /// Builds a note from a Firestore document. [id] (the document id) is used
@@ -61,5 +85,8 @@ class Note {
         pinned: (json['pinned'] as bool?) ?? false,
         colorIndex: ((json['color'] as num?) ?? 0).toInt(),
         updatedAt: ((json['updatedAt'] as num?) ?? 0).toInt(),
+        tags: (json['tags'] as List?)?.whereType<String>().toList() ?? const [],
+        archived: (json['archived'] as bool?) ?? false,
+        deletedAt: ((json['deletedAt'] as num?) ?? 0).toInt(),
       );
 }

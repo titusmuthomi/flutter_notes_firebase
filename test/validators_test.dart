@@ -23,4 +23,9 @@ void main() {
   test('formatDate pads fields', () {
     expect(formatDate(DateTime(2024, 3, 5)), '2024-03-05');
   });
+
+  test('parseTags normalizes, dedupes and drops hashes', () {
+    expect(parseTags(''), isEmpty);
+    expect(parseTags('Work, #ideas  work,,'), ['work', 'ideas']);
+  });
 }

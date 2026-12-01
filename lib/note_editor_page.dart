@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tito_notes_firebase/note_colors.dart';
+import 'package:tito_notes_firebase/note_filter.dart';
 import 'package:tito_notes_firebase/note_model.dart';
 import 'package:tito_notes_firebase/notes_repository.dart';
 import 'package:tito_notes_firebase/validators.dart';
@@ -23,6 +24,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
       TextEditingController(text: widget.note?.notes);
   late final TextEditingController _date = TextEditingController(
       text: widget.note?.date ?? formatDate(DateTime.now()));
+  late final TextEditingController _tags =
+      TextEditingController(text: widget.note?.tags.join(', '));
   late bool _pinned = widget.note?.pinned ?? false;
   late int _color = widget.note?.colorIndex ?? 0;
   bool _busy = false;
@@ -34,6 +37,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     _title.dispose();
     _details.dispose();
     _date.dispose();
+    _tags.dispose();
     super.dispose();
   }
 
@@ -60,6 +64,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
         date: _date.text,
         pinned: _pinned,
         colorIndex: _color,
+        tags: parseTags(_tags.text),
+        archived: widget.note?.archived ?? false,
       );
       await widget.repository.save(note);
       if (mounted) Navigator.of(context).pop();
@@ -75,28 +81,29 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete note?'),
-        content: const Text('This cannot be undone.'),
+        title: const Text('Move to trash?'),
+        content: Text(
+            'You can restore it from the trash for $trashRetentionDays days.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancel')),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete')),
+              child: const Text('Move to trash')),
         ],
       ),
     );
     if (ok != true) return;
     setState(() => _busy = true);
     try {
-      await widget.repository.delete(widget.note!.noteid);
+      await widget.repository.moveToTrash(widget.note!);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not delete: $e')));
+          .showSnackBar(SnackBar(content: Text('Could not move to trash: $e')));
     }
   }
 
@@ -153,6 +160,16 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                 decoration: const InputDecoration(
                     labelText: 'Date',
                     suffixIcon: Icon(Icons.calendar_today),
+                    border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _tags,
+                decoration: const InputDecoration(
+                    labelText: 'Tags',
+                    hintText: 'work, ideas',
+                    helperText: 'Separate tags with commas or spaces',
+                    prefixIcon: Icon(Icons.tag),
                     border: OutlineInputBorder()),
               ),
               const SizedBox(height: 20),

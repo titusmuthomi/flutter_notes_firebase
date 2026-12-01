@@ -6,25 +6,30 @@ storage. Each user has a private, real-time notes list.
 ## Features
 
 - Email/password registration, sign in, sign out and password reset
-- Create, edit and delete notes (swipe left to delete, with Undo)
-- Pin notes (pinned notes stay on top) and tag them with a color
+- Create and edit notes; swipe left to move to trash, swipe right to archive
+  (both with Undo)
+- Archive and Trash views (drawer); trash is purged after 30 days, with
+  restore, delete forever and empty trash
+- Pin notes (pinned notes stay on top) and give them a color
+- Tags (`#work`), with filter chips per view
 - Date picker per note
-- Search across title, body and date
+- Search across title, body, date and tags
+- One-time, opt-in import of notes from the old top-level `Notes` collection
 - Loading, empty, no-results and error (with Retry) states
-- Unit tests for the model, search/sort logic and validators (no Firebase needed)
+- Unit tests for the model, views/search/sort/tag/trash logic and validators (no Firebase needed)
 
 ## Project layout
 
 ```
 lib/main.dart               Firebase init, auth gate
 lib/auth_page.dart          Sign in / register / reset password
-lib/home_page.dart          Notes list, search, pin, delete
+lib/home_page.dart          Notes/Archive/Trash views, search, tags, pin, import
 lib/note_editor_page.dart   Create / edit a note
-lib/notes_repository.dart   Firestore access (users/{uid}/notes)
+lib/notes_repository.dart   Firestore access (users/{uid}/notes), legacy import
 lib/note_model.dart         Note data class (Firebase-free)
-lib/note_filter.dart        Search + sort logic
+lib/note_filter.dart        Views, search, sort, tags, trash expiry logic
 lib/note_colors.dart        Color palette
-lib/validators.dart         Form validators, date formatting
+lib/validators.dart         Form validators, tag parsing, date formatting
 test/                       Unit tests
 ```
 
@@ -58,8 +63,16 @@ own project:
    rules_version = '2';
    service cloud.firestore {
      match /databases/{database}/documents {
+       match /users/{uid} {
+         allow read, write: if request.auth != null && request.auth.uid == uid;
+       }
        match /users/{uid}/notes/{noteId} {
          allow read, write: if request.auth != null && request.auth.uid == uid;
+       }
+       // Only needed to offer the one-time import of old notes. Omit it (or
+       // restrict it) if you have no legacy data; the app then hides the import.
+       match /Notes/{noteId} {
+         allow read: if request.auth != null;
        }
      }
    }
@@ -68,9 +81,19 @@ own project:
 ### Data model
 
 Notes live at `users/{uid}/notes/{noteId}` with fields `id`, `title`,
-`details`, `date`, `pinned`, `color` (palette index) and `updatedAt`
-(milliseconds since epoch). Notes from the old top-level `Notes` collection are
-not migrated.
+`details`, `date`, `pinned`, `color` (palette index), `updatedAt`
+(milliseconds since epoch), `tags` (list of strings), `archived` and
+`deletedAt` (0, or when it was trashed). `users/{uid}` holds `legacyHandled`.
+
+### Importing old notes
+
+Early versions stored notes in a shared top-level `Notes` collection. If that
+collection is readable and non-empty, the home screen offers to copy its
+documents into the signed-in user's notes (existing ids are skipped, the old
+documents are left untouched). Choosing Import or No thanks sets
+`legacyHandled`, so the question is asked once. Because the old collection was
+not per-user, every account that accepts gets a copy; only accept on the
+account that owns that data.
 
 ## Run and test
 
@@ -99,7 +122,9 @@ storeFile=/path/to/keystore.jks
 
 ## Known limitations
 
-- Notes from the old top-level `Notes` collection are not migrated.
+- The legacy import is manual and cannot tell whose old notes they were.
+- Trash purging happens on the client when the app opens; there is no
+  server-side scheduled cleanup.
 - Search is client-side (all of a user's notes are loaded) and case-insensitive
   substring matching only.
 - Offline use relies on Firestore's default cache; there is no conflict UI.
