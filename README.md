@@ -81,5 +81,35 @@ flutter test
 flutter analyze
 ```
 
-Requires Flutter 3.7 (Dart 2.19) or newer within the Dart 2 line, per
-`pubspec.yaml`.
+Requires Flutter 3.7 or newer on the Dart 2.19 line (`sdk: '>=2.19.2 <3.0.0'`
+in `pubspec.yaml`). The widget/UI code has not been exercised on a device by
+the author of this change; run `flutter analyze` and `flutter test` first.
+
+## Android release signing
+
+Release builds use the debug keys unless `android/key.properties` exists
+(it is git-ignored, as are `*.jks` and `*.keystore`):
+
+```
+storePassword=...
+keyPassword=...
+keyAlias=...
+storeFile=/path/to/keystore.jks
+```
+
+## Known limitations
+
+- Notes from the old top-level `Notes` collection are not migrated.
+- Search is client-side (all of a user's notes are loaded) and case-insensitive
+  substring matching only.
+- Offline use relies on Firestore's default cache; there is no conflict UI.
+- No widget/integration tests: they would need a Firebase emulator or mocks,
+  which are not set up. Only pure-Dart logic is unit tested.
+- The two `TODO` comments in `windows/flutter/CMakeLists.txt` and
+  `linux/flutter/CMakeLists.txt` come from the Flutter tool's generated
+  templates (upstream flutter/flutter#57146) and are intentionally left.
+- Android `applicationId` is `com.tito_notes_firebase` (to match the bundled
+  `google-services.json`) while the manifest/Kotlin package is
+  `com.example.tito_notes_firebase`; this is valid but you may want to unify
+  them when using your own Firebase project.
+- iOS/macOS/web need `flutterfire configure` before Firebase works.
